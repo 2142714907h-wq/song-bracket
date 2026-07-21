@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小值钱</title>
+<style>
+  :root{
+    --paper: #ffffff;
+    --ink: #2a3b4c;
+    --ink-soft: #5a6b7c;
+    --theme: #2b7cd3;
+    --theme-dark: #1e5fa8;
+    --line: rgba(43,124,211,0.12);
+    --line-strong: rgba(43,124,211,0.25);
+    --bg-card: #f8fbff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(ellipse at top, #f0f7ff 0%, #e6f2ff 55%, #d9eaff 100%);
+    color:var(--ink);
+    font-family: "PingFang SC","Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+    min-height:100vh;
+    padding: 24px 12px 60px;
+  }
+  .wrap{max-width:1200px;margin:0 auto;}
+
+  .stamp-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:4px;}
+  .stamp{
+    width:28px;height:28px;border-radius:50%;border:2px solid var(--theme);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--theme);font-size:11px;font-weight:700;letter-spacing:1px;
+    transform:rotate(-8deg);opacity:0.85;
+  }
+  h1{text-align:center;font-size:22px;font-weight:700;letter-spacing:3px;margin:0 0 20px;}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line-strong);
+    border-radius:8px;padding:14px 14px 16px;position:relative;
+    box-shadow: 0 2px 8px rgba(43,124,211,0.06);
+  }
+  .card+.card{margin-top:10px;}
+  .section-label{
+    font-size:11px;letter-spacing:2px;color:var(--ink-soft);
+    text-transform:uppercase;margin:0 0 10px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .section-label::after{content:"";flex:1;border-top:1px solid var(--line);}
+
+  .btn{
+    font-size:13px;font-weight:600;letter-spacing:1px;
+    border:1.5px solid var(--theme);color:var(--theme);
+    background:transparent;padding:7px 16px;border-radius:999px;
+    cursor:pointer;transition:all 0.15s ease;
+  }
+  .btn:hover{background:var(--theme);color:#fff;}
+  .btn:active{transform:scale(0.97);}
+  .btn.primary{background:var(--theme);color:#fff;}
+  .btn.primary:hover{background:var(--theme-dark);}
+  .btn:disabled{opacity:0.35;cursor:not-allowed;border-color:var(--line-strong);color:var(--ink-soft);background:transparent;}
+  .btn-row{display:flex;justify-content:center;gap:10px;margin-top:16px;}
+
+  .progress-wrap{
+    display:flex;align-items:center;gap:10px;margin:0 0 16px;
+    font-size:11px;color:var(--ink-soft);letter-spacing:1px;
+  }
+  .progress-track{flex:1;height:3px;background:var(--line);border-radius:2px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--theme);transition:width 0.3s ease;}
+
+  .round-label{
+    text-align:center;
+    font-size:11px;letter-spacing:3px;color:var(--theme);text-transform:uppercase;
+    margin-bottom:12px;
+  }
+
+  /* 锦标赛树状对阵 */
+  .bracket-columns{
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    overflow-x: auto;
+    padding: 4px 8px 12px;
+  }
+  .bracket-col{
+    flex: 1;
+    min-width: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+  }
+  .bracket-col-title{
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--theme);
+    text-transform: uppercase;
+    text-align: center;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--line-strong);
+    margin-bottom: 6px;
+    flex-shrink: 0;
+    background: var(--paper);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  .bracket-slot{
+    font-size: 12px;
+    padding: 6px 4px;
+    margin: 3px 0;
+    text-align: center;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all 0.12s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    position: relative;
+    line-height: 1.4;
+  }
+  .bracket-slot.pending{
+    color: var(--ink-soft);
+    background: rgba(43,124,211,0.04);
+    font-style: italic;
+    font-size: 11px;
+  }
+  .bracket-slot.clickable{
+    cursor: pointer;
+    border-color: var(--line);
+    background: var(--bg-card);
+  }
+  .bracket-slot.clickable:hover{
+    border-color: var(--theme);
+    color: var(--theme);
+    background: rgba(43,124,211,0.08);
+  }
+  .bracket-slot.winner{
+    background: var(--theme);
+    color: #fff;
+    font-weight: 700;
+    border-color: var(--theme);
+  }
+  .bracket-slot.loser{
+    color: #bbb;
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+  .bracket-slot.bye{
+    color: var(--ink-soft);
+    font-size: 10px;
+    background: transparent;
+    opacity: 0.5;
+  }
+
+  /* 对阵连接线 */
+  .bracket-col:not(:last-child) .bracket-slot::after{
+    content: "";
+    position: absolute;
+    right: -8px;
+    top: 50%;
+    width: 8px;
+    height: 1px;
+    background: var(--line-strong);
+  }
+  .bracket-col:not(:first-child) .bracket-slot::before{
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    width: 8px;
+    height: 1px;
+    background: var(--line-strong);
+  }
+
+  .duel-controls{
+    display:flex;justify-content:center;align-items:center;gap:12px;margin-top:10px;
+  }
+  .skip-btn{
+    font-size:11px;color:var(--ink-soft);
+    background:none;border:none;cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;
+  }
+
+  .result-wrap{text-align:center;padding:16px 0 0;}
+  .result-label{
+    font-size:11px;letter-spacing:3px;color:var(--theme);
+    text-transform:uppercase;margin-bottom:10px;
+  }
+  .winner-card{
+    background:var(--bg-card);border:2px solid var(--theme);
+    border-radius:8px;padding:24px 16px;margin-bottom:16px;
+  }
+  .winner-name{font-size:26px;font-weight:700;}
+  .medal{font-size:24px;display:block;margin-bottom:6px;}
+
+  .rank-list{
+    text-align:left;
+    font-size:13px;margin:0 0 18px;border-top:1px solid var(--line);
+  }
+  .rank-item{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);}
+  .rank-num{width:20px;text-align:center;color:var(--ink-soft);font-size:12px;flex-shrink:0;}
+  .rank-name{flex:1;}
+  .rank-tag{font-size:10px;color:var(--ink-soft);}
+
+  .hidden{display:none !important;}
+
+  footer{
+    text-align:center;margin-top:24px;
+    font-size:10px;color:var(--ink-soft);letter-spacing:1px;
+  }
+
+  @media(max-width:480px){
+    .bracket-slot{font-size:11px;padding:5px 2px;}
+    .bracket-col{min-width: 78px;}
+    h1{font-size:20px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="stamp-row"><div class="stamp">冠</div></div>
+  <h1>小值钱</h1>
+
+  <!-- 对决界面 -->
+  <div id="duelScreen">
+    <div class="progress-wrap">
+      <span id="progressText">第 1 轮</span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <span id="progressCount">0 / 0</span>
+    </div>
+    <p class="round-label" id="roundLabel">128 强</p>
+
+    <div class="card">
+      <div id="duelArea"></div>
+    </div>
+    <div class="duel-controls">
+      <button class="skip-btn" id="undoBtn">撤销上一票</button>
+    </div>
+  </div>
+
+  <!-- 结果界面 -->
+  <div id="resultScreen" class="hidden">
+    <div class="result-wrap">
+      <p class="result-label">最终优胜</p>
+      <div class="winner-card">
+        <span class="medal">🏆</span>
+        <div class="winner-name" id="winnerName">—</div>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="restartBtn">重新开始</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>网页制作：闻</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // 曲目列表（已移除「为什么」）
+  var FIXED_SONG_LIST = [
+    "一半","快乐帮","潘金莲","下雨了","陪你去流浪","王子归来","给我的爱人","星河之役",
+    "变废为宝","初学者","我想起你了","渡","流星的眼泪","认真的雪","关于你","楚河汉界",
+    "深深爱过你（今生）","爱不走","苏黎世的从前","哑巴","暧昧","AI","天份","租购",
+    "耗尽","我们的世界","我害怕","情书","几个你","梦开始的原点","我们爱过就好","天外来物",
+    "你还要我怎样","丢手绢","骆驼","小尖尖","小孩","绅士","跃","爱情宣判",
+    "我的SHOW","等我回家","湖泊","狐狸","摩天大楼","尘","怪咖","彩券",
+    "Nothing","在那天回不去的路上","无数","这么久没见","男二号","霸王别姬","我好像在哪见过你","演员",
+    "配合","刚刚好","深深爱过你（前世）","洛城","像风一样","黄色枫叶","平庸","笑场",
+    "守村人","其实","环","朋友你们还好吗","你不是一个人","迟迟","方圆几里","银河少年",
+    "醒来","倾城","我知道你都知道","聊表心意","我的雅典娜","纸船","背过手","传说",
+    "丑八怪","那是你离开了北京的生活","伏笔","钗头凤","不爱我","把你捏碎成苹果","马戏小丑","为了遇见你",
+    "凤毛麟角","你过得好吗","违背的青春","红尘女子","农民与土地","肆无忌惮","最好","潮流季",
+    "顽疾","高尚","金斧子银斧子","我终于成了别人的女人","动物世界","慢半拍","意外",
+    "爱的期限","病态","敷衍","野心","别","未完成的歌","爱我的人 谢谢你","Stay Here",
+    "人字拖","火星人来过","守候","崇拜","续雪","有没有","被人","媚人",
+    "来日方长","念","Memory","解解闷","花儿和少年","可","木偶人"
+  ];
+
+  var state = {
+    eventTitle:"小值钱",
+    allSongs:[],
+    rounds: [],
+    totalRounds: 0,
+    currentRound: 1,
+    history:[],
+    ranking:[]
+  };
+
+  var duelScreen=document.getElementById('duelScreen');
+  var resultScreen=document.getElementById('resultScreen');
+
+  function escapeHtml(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+  function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;}return b;}
+
+  function roundName(n){
+    if(n === 2) return "决赛";
+    if(n === 4) return "4强";
+    if(n === 8) return "8强";
+    if(n === 16) return "16强";
+    if(n === 32) return "32强";
+    if(n === 64) return "64强";
+    if(n === 128) return "128强";
+    return n + "强";
+  }
+
+  // 初始化锦标赛
+  function initTournament(){
+    var songs=FIXED_SONG_LIST.slice().filter(function(v,i,a){return a.indexOf(v)===i;});
+    state.allSongs = songs.slice();
+
+    var totalRounds = Math.ceil(Math.log2(songs.length));
+    var targetSize = Math.pow(2, totalRounds);
+    var byeCount = targetSize - songs.length;
+
+    var shuffled = shuffle(songs);
+    for(var b=0; b<byeCount; b++){
+      var insertAt = Math.floor(Math.random() * (shuffled.length + 1));
+      shuffled.splice(insertAt, 0, null);
+    }
+
+    var rounds = [shuffled];
+    for(var r=1; r<=totalRounds; r++){
+      rounds.push(new Array(rounds[r-1].length / 2).fill(null));
+    }
+
+    // 首轮轮空自动晋级
+    for(var i=0; i<rounds[1].length; i++){
+      var a = rounds[0][i*2];
+      var b = rounds[0][i*2 + 1];
+      if(a === null){
+        rounds[1][i] = b;
+      } else if(b === null){
+        rounds[1][i] = a;
+      }
+    }
+
+    state.rounds = rounds;
+    state.totalRounds = totalRounds;
+    state.currentRound = 1;
+    state.history = [];
+    state.ranking = [];
+
+    renderBracket();
+  }
+
+  // 渲染树状对阵表
+  function renderBracket(){
+    var area = document.getElementById('duelArea');
+    area.innerHTML = '';
+
+    var columns = document.createElement('div');
+    columns.className = 'bracket-columns';
+
+    var colTitles = ['参赛曲目'];
+    for(var r=1; r<state.totalRounds; r++){
+      var remain = Math.pow(2, state.totalRounds - r + 1);
+      colTitles.push(roundName(remain));
+    }
+    colTitles.push('冠军');
+
+    for(var r=0; r<state.rounds.length; r++){
+      var col = document.createElement('div');
+      col.className = 'bracket-col';
+
+      var title = document.createElement('div');
+      title.className = 'bracket-col-title';
+      title.textContent = colTitles[r];
+      col.appendChild(title);
+
+      var slots = state.rounds[r];
+      for(var i=0; i<slots.length; i++){
+        var slotEl = document.createElement('div');
+        var val = slots[i];
+
+        if(val === null){
+          slotEl.className = 'bracket-slot pending';
+          slotEl.textContent = '待选择';
+        } else {
+          slotEl.className = 'bracket-slot';
+          slotEl.textContent = val;
+
+          var matchIndex = Math.floor(i / 2);
+          var nextRound = r + 1;
+          var nextVal = nextRound < state.rounds.length ? state.rounds[nextRound][matchIndex] : null;
+
+          if(nextVal !== null && nextVal !== val){
+            slotEl.classList.add('loser');
+          }
+          if(nextVal === val){
+            slotEl.classList.add('winner');
+          }
+
+          var isClickable = false;
+          if(r === state.currentRound - 1 && nextVal === null){
+            var opponentIdx = i % 2 === 0 ? i + 1 : i - 1;
+            var opponent = slots[opponentIdx];
+            if(opponent !== null && val !== null){
+              isClickable = true;
+            }
+          }
+
+          if(isClickable){
+            slotEl.classList.add('clickable');
+            slotEl.addEventListener('click', (function(roundIdx, slotIdx, winner){
+              return function(){ pickWinner(roundIdx, slotIdx, winner); };
+            })(r, i, val));
+          }
+        }
+
+        col.appendChild(slotEl);
+      }
+
+      columns.appendChild(col);
+    }
+
+    area.appendChild(columns);
+    updateProgress();
+  }
+
+  // 选择胜者
+  function pickWinner(roundIdx, slotIdx, winner){
+    var matchIndex = Math.floor(slotIdx / 2);
+    var nextRound = roundIdx + 1;
+    if(state.rounds[nextRound][matchIndex] !== null) return;
+
+    var opponentIdx = slotIdx % 2 === 0 ? slotIdx + 1 : slotIdx - 1;
+    var loser = state.rounds[roundIdx][opponentIdx];
+
+    state.history.push({
+      round: roundIdx + 1,
+      a: state.rounds[roundIdx][matchIndex*2],
+      b: state.rounds[roundIdx][matchIndex*2 + 1],
+      winner: winner,
+      loser: loser,
+      roundIdx: roundIdx,
+      matchIndex: matchIndex
+    });
+
+    state.ranking.push({name: loser, roundEliminated: roundIdx + 1});
+    state.rounds[nextRound][matchIndex] = winner;
+
+    var currentRoundDone = state.rounds[nextRound].every(function(v){ return v !== null; });
+    if(currentRoundDone && nextRound < state.totalRounds){
+      state.currentRound = nextRound + 1;
+    }
+
+    if(nextRound === state.totalRounds && state.rounds[nextRound][0] !== null){
+      setTimeout(function(){
+        finishTournament(state.rounds[nextRound][0]);
+      }, 500);
+      return;
+    }
+
+    renderBracket();
+  }
+
+  // 撤销
+  document.getElementById('undoBtn').addEventListener('click', function(){
+    if(state.history.length === 0) return;
+    var last = state.history.pop();
+
+    state.rounds[last.roundIdx + 1][last.matchIndex] = null;
+
+    for(var i = state.ranking.length - 1; i >= 0; i--){
+      if(state.ranking[i].name === last.loser){
+        state.ranking.splice(i, 1);
+        break;
+      }
+    }
+
+    state.currentRound = last.roundIdx + 1;
+    renderBracket();
+  });
+
+  // 更新进度
+  function updateProgress(){
+    var done = state.history.length;
+    var total = state.allSongs.length - 1;
+    var remain = Math.pow(2, state.totalRounds - state.currentRound + 1);
+
+    document.getElementById('progressText').textContent = "第" + state.currentRound + "轮";
+    document.getElementById('progressCount').textContent = done + " / " + total;
+    document.getElementById('progressFill').style.width = Math.round(100 * done / total) + "%";
+    document.getElementById('roundLabel').textContent = roundName(remain);
+  }
+
+  // 决赛结束
+  function finishTournament(winnerName){
+    duelScreen.classList.add('hidden');
+    resultScreen.classList.remove('hidden');
+    document.getElementById('winnerName').textContent = winnerName;
+
+    var sorted = state.ranking.slice().sort(function(a,b){ return b.roundEliminated - a.roundEliminated; });
+    var html = '<div class="rank-item"><span class="rank-num">1</span><span class="rank-name">'+escapeHtml(winnerName)+'</span><span class="rank-tag">冠军</span></div>';
+    var rank = 2;
+    sorted.forEach(function(r){
+      var tag = r.roundEliminated === state.totalRounds ? '亚军'
+              : r.roundEliminated === state.totalRounds - 1 ? '季军（并列）'
+              : '第'+r.roundEliminated+'轮止步';
+      html += '<div class="rank-item"><span class="rank-num">'+rank+'</span><span class="rank-name">'+escapeHtml(r.name)+'</span><span class="rank-tag">'+tag+'</span></div>';
+      rank++;
+    });
+    document.getElementById('rankList').innerHTML = html;
+  }
+
+  document.getElementById('restartBtn').addEventListener('click',function(){
+    resultScreen.classList.add('hidden');
+    duelScreen.classList.remove('hidden');
+    initTournament();
+  });
+
+  // 页面加载直接开始对决
+  initTournament();
+
+})();
+</script>
+</body>
+</html>
